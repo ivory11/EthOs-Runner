@@ -1,0 +1,102 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Crystal Runner</title>
+  <script src="https://unpkg.com/kaboom/dist/kaboom.js"></script>
+  <style>
+    body { margin: 0; overflow: hidden; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+<script>
+kaboom({
+  global: true,
+  fullscreen: true,
+  scale: 1,
+  clearColor: [0.8, 0.9, 1, 1],
+});
+
+// Load assets
+loadSprite("character", "assets/character.png");
+loadSprite("obstacle", "assets/obstacle.png");
+loadSprite("prize", "assets/prize.png");
+loadSprite("scene", "assets/scene.png");
+
+scene("main", () => {
+  let score = 0;
+
+  const background = add([
+    sprite("scene", { width: width(), height: height() }),
+    layer("bg"),
+    pos(0, 0),
+    fixed()
+  ]);
+
+  const player = add([
+    sprite("character"),
+    pos(80, 0),
+    area(),
+    body(),
+  ]);
+
+  const groundY = height() - 100;
+
+  function spawnObstacle() {
+    add([
+      sprite("obstacle"),
+      area(),
+      pos(width(), groundY - 60),
+      move(LEFT, 240),
+      "obstacle",
+    ]);
+    wait(rand(1.5, 3), spawnObstacle);
+  }
+
+  function spawnPrize() {
+    add([
+      sprite("prize"),
+      area(),
+      pos(width(), groundY - 160),
+      move(LEFT, 240),
+      "prize",
+    ]);
+    wait(rand(2, 4), spawnPrize);
+  }
+
+  player.jumpForce = 800;
+
+  onKeyPress("space", () => {
+    if (player.isGrounded()) {
+      player.jump(player.jumpForce);
+    }
+  });
+
+  player.onCollide("obstacle", () => {
+    go("lose", score);
+  });
+
+  player.onCollide("prize", (p) => {
+    destroy(p);
+    score += 1;
+  });
+
+  spawnObstacle();
+  spawnPrize();
+});
+
+scene("lose", (score) => {
+  add([
+    text("Game Over
+Score: " + score, 32),
+    pos(width() / 2, height() / 2),
+    origin("center")
+  ]);
+});
+
+go("main");
+</script>
+</body>
+</html>
